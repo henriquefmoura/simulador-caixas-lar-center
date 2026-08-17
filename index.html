@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fluxo de Caixas — Lar Center</title>
+  <link rel="stylesheet" href="styles.css?v=20260816-11">
+</head>
+<body>
+  <header>
+    <div><span class="eyebrow">LAR CENTER · JULHO 2026</span><h1>Fluxo de caixas</h1></div>
+    <div class="status"><i></i><span id="statusText">Carregando operação</span></div>
+  </header>
+  <main>
+    <aside class="controls panel">
+      <label>Dia analisado<select id="daySelect"></select></label>
+      <label>Modo<select id="modeSelect"><option value="real" selected>Capacidade real por horário</option><option value="scenario">Testar capacidade fixa</option><option value="observed">Atendimentos observados</option></select></label>
+      <label id="capacityWrap">Caixas no cenário <strong id="capacityValue">3</strong><input id="capacity" type="range" min="1" max="18" value="3"></label>
+      <label>Ponto crítico<select id="criticalSelect"><option value="">Calculando picos...</option></select></label>
+      <button id="goCritical" class="criticalButton">⚡ Ir direto ao ponto crítico</button>
+      <div class="buttonRow"><button id="play">▶ Iniciar</button><button id="reset" class="secondary">↺</button></div>
+      <label>Velocidade<select id="speed"><option value="60" selected>1 min/s</option><option value="300">5 min/s</option><option value="900">15 min/s</option><option value="1800">30 min/s</option></select></label>
+      <div class="note"><b>Como ler</b><p><span class="redText">Vermelho</span>: aguardando e avançando. <span class="greenText">Verde</span>: chamado, caminhando ou em atendimento.</p></div>
+      <div class="method"><span>ⓘ</span><p>Chegada estimada pelo início do cupom. Self-checkout excluído. Duração visual limitada a 30 min para neutralizar registros extremos.</p></div>
+    </aside>
+    <section class="workspace">
+      <div class="metrics">
+        <article><span>Hora simulada</span><b id="clock">--:--</b></article>
+        <article><span>Na fila</span><b id="queueMetric">0</b></article>
+        <article><span>Caixas ocupados</span><b id="busyMetric">0 / 0</b></article>
+        <article><span>Espera estimada*</span><b id="waitMetric">0 min</b></article>
+        <article><span>Atendidos</span><b id="servedMetric">0</b></article>
+      </div>
+      <div class="floor panel">
+        <div class="floorHead"><div><span class="eyebrow">AMBIENTE 2,5D · TEMPO ACELERADO</span><h2 id="floorTitle">Capacidade real por horário</h2></div><div class="legend"><span><i class="dot queue"></i>Aguardando</span><span><i class="dot service"></i>Chamado / atendendo</span></div></div>
+        <canvas id="floor"></canvas>
+        <input id="timeline" type="range" min="0" max="1" step="1" value="0" aria-label="Linha do tempo">
+        <div class="axis"><span id="startLabel">07:00</span><span id="endLabel">23:00</span></div>
+      </div>
+      <div class="analyticsGrid">
+        <article class="panel operationalChart" id="operationalPanel"><div class="sectionHead"><div><span class="eyebrow">DADOS REAIS POR HORA</span><h3>Demanda × caixas ativos × sugeridos</h3><p>Compare a escala real com cenários em que as famílias mais lentas atingem a média de uma cesta equivalente.</p></div><div class="chartActions"><label class="scenarioControl">Cenário de produtividade<select id="productivityScenario"><option value="base">Situação atual</option><option value="r5">Top 5 famílias atingem a média</option><option value="r10">Top 10 famílias atingem a média</option></select></label><div class="miniLegend"><span class="clientsKey">Clientes</span><span class="activeKey">Caixas ativos</span><span class="suggestedKey">Sugestão atual</span><span id="scenarioLegend" class="simulatedKey">Sugestão com ganho</span></div><button id="expandChart" class="expandButton">⛶ Tela cheia</button></div></div><div class="hourSnapshot"><div><span>Hora destacada</span><b id="snapshotHour">—</b></div><div><span>Clientes</span><b id="snapshotClients">—</b></div><div><span>Caixas ativos</span><b id="snapshotActive">—</b></div><div><span id="snapshotSuggestedLabel">Caixas sugeridos</span><b id="snapshotSuggested">—</b></div><div><span>Diferença</span><b id="snapshotGap">—</b></div><div><span>Tempo recuperado</span><b id="snapshotSaving">—</b></div></div><canvas id="operationalChart"></canvas><div id="scenarioAnswer" class="scenarioAnswer">Selecione um cenário para avaliar o impacto da produtividade.</div><div id="scenarioExplanation" class="scenarioExplanation"><article><b>O que muda para o cliente?</b><span>Atendimentos mais rápidos liberam o caixa antes e reduzem a formação e a duração da fila.</span></article><article><b>Como ler as curvas?</b><span>A linha vermelha é a necessidade atual; a roxa mostra a necessidade após o ganho. Quanto maior a distância, maior o benefício.</span></article><article><b>Isso reduz pessoas?</b><span>Pode reduzir caixas simultaneamente necessários em algumas horas, mas não significa automaticamente reduzir o quadro total.</span></article></div></article>
+        <article class="panel productivity"><span class="eyebrow">PRODUTIVIDADE REAL</span><h3 id="productivityTitle">Atendentes da faixa</h3><div class="productivityKpi"><span>Média da equipe</span><b id="teamProductivity">—</b></div><div id="productivityList"></div></article>
+      </div>
+      <section class="panel diagnosisBoard">
+        <div class="boardHead"><div><span class="eyebrow">DIAGNÓSTICO DE JULHO · TODOS OS DIAS</span><h2>Onde estão os gaps para buscar fila zero?</h2><p>Recorrência por dia da semana e horário, calculada com demanda, caixas ativos e quantidade sugerida reais.</p></div><span class="realBadge">DADOS REAIS</span></div>
+        <div class="diagnosisKpis"><article><span>Faixas abaixo do sugerido</span><b id="gapPeriods">—</b></article><article><span>Atendimentos em períodos com gap</span><b id="exposedClients">—</b></article><article><span>Déficit acumulado</span><b id="boxHourDeficit">—</b></article><article class="priorityKpi"><span>Prioridade nº 1</span><b id="topPriority">—</b></article></div>
+        <div class="tableWrap"><table class="analysisTable"><thead><tr><th>Prioridade</th><th>Dia e horário</th><th>Frequência do gap</th><th>Clientes médios</th><th>Caixas ativos</th><th>Sugeridos</th><th>Diagnóstico / ação</th></tr></thead><tbody id="diagnosisRows"></tbody></table></div>
+        <div class="actionStrip"><b>Direção para fila zero</b><span>Realocar primeiro nos períodos com gap recorrente; usar a quantidade sugerida como piso e acompanhar entrada real na fila para validar SLA.</span></div>
+      </section>
+      <section class="panel slowBoard">
+        <div class="boardHead"><div><span class="eyebrow">ANÁLISE DE LENTIDÃO · 21.226 CUPONS</span><h2>O que está associado aos atendimentos mais demorados?</h2><p>Atendimento lento = duração no P90 ou acima. Associação não significa causalidade.</p></div><div><span class="slowThreshold">P90 lento: <b id="slowThreshold">—</b></span><select id="slowView"><option value="familias">Famílias de produtos</option><option value="produtos">Produtos recorrentes</option></select></div></div>
+        <div id="basketCards" class="basketCards"></div>
+        <div class="slowGrid"><div><h3 id="slowTableTitle">Famílias mais associadas à lentidão</h3><div class="tableWrap"><table class="analysisTable slowTable"><thead><tr><th>Produto / família</th><th>Cupons</th><th>Tempo médio</th><th>% lentos</th><th id="extraSlowHead">Itens/cesta</th></tr></thead><tbody id="slowRows"></tbody></table></div></div><aside class="interpretation"><span class="eyebrow">LEITURA EXECUTIVA</span><h3>O tamanho da cesta pesa?</h3><p id="basketConclusion">—</p><hr><h3>Como agir</h3><ul><li>Criar apoio rápido para famílias com alta incidência lenta.</li><li>Separar cestas grandes para caixas preparados nos picos.</li><li>Investigar cadastro, código de barras e conferência dos produtos destacados.</li></ul></aside></div>
+      </section>
+      <section class="panel code08Board" id="priceDivergenceBoard">
+        <div class="boardHead"><div><span class="eyebrow">CRUZAMENTO COM O RELATÓRIO DE DIVERGÊNCIA DE PREÇO</span><h2>Os itens com erros de preço são os mesmos que atrasam os cupons?</h2><p>Correspondência exata pela descrição do item após o SKU. Não usamos aproximação entre produtos diferentes.</p></div><span id="priceVerdict" class="verdictBadge notMain">—</span></div>
+        <div class="code08Kpis"><article><span>Itens localizados na venda</span><b id="matchedPriceItems">—</b><small id="unmatchedPriceItems">—</small></article><article><span>Cupons contendo item da lista</span><b id="priceCoupons">—</b><small id="priceCouponShare">—</small></article><article><span>Correlação: frequência × demora</span><b id="frequencyCorrelation">—</b><small id="adjustedFrequencyCorrelation">—</small></article><article class="adjustedKpi"><span>Excesso ajustado desses cupons</span><b id="priceAdjustedEffect">—</b><small>controlado pela quantidade de itens</small></article></div>
+        <div class="effectComparison"><div><div class="effectLabel"><b>Correlação com tempo bruto</b><span id="frequencyRawLabel">—</span></div><div class="correlationScale"><i></i><b id="frequencyRawPoint"></b></div></div><div><div class="effectLabel"><b>Correlação após controlar a cesta</b><span id="frequencyAdjustedLabel">—</span></div><div class="correlationScale"><i></i><b id="frequencyAdjustedPoint"></b></div></div></div>
+        <div class="code08Conclusion"><span class="eyebrow">RESPOSTA DIRETA</span><p id="priceConclusion">—</p></div>
+        <div class="code08TableHead"><div><h3>Item por item: divergência de preço × duração do cupom</h3><p>O excesso ajustado compara cupons do mesmo tamanho. Rankings com poucos cupons exigem validação antes de qualquer ação.</p></div></div>
+        <div class="tableWrap"><table class="analysisTable code08Table"><thead><tr><th>SKU e item do relatório</th><th>Erros de preço</th><th>Cupons em julho</th><th>Tempo médio</th><th>% lentos</th><th>Excesso ajustado</th><th>Leitura</th></tr></thead><tbody id="priceRows"></tbody></table></div>
+        <div class="methodNote"><b>Limite da base:</b> o relatório informa a frequência por item, mas não identifica em qual cupom ocorreu cada divergência. Portanto, medimos se os itens problemáticos aparecem em cupons lentos — não se o erro aconteceu especificamente naquele atendimento.</div>
+      </section>
+      <section class="panel productivityStrategy">
+        <div class="boardHead"><div><span class="eyebrow">DIAGNÓSTICO INTEGRADO · POR ONDE COMEÇAR</span><h2>Plano para acelerar a passagem no caixa</h2><p>Prioridades combinando escala, tamanho da cesta, produtos, divergências de preço e variação operacional.</p></div><span class="realBadge">ORDEM DE ATAQUE</span></div>
+        <div class="strategyHero"><div><span>RECOMENDAÇÃO Nº 1</span><h3 id="firstRecommendation">—</h3><p id="firstRecommendationWhy">—</p></div><div class="strategyScore"><span>Impacto</span><b>ALTO</b><small>começar imediatamente</small></div></div>
+        <div class="strategyCards">
+          <article><span class="strategyNumber">1</span><div><b>Escala nos horários críticos</b><p id="staffingStrategy">—</p><small>Ação: realocar antes de contratar.</small></div></article>
+          <article><span class="strategyNumber">2</span><div><b>Fluxo para cestas grandes</b><p id="basketStrategy">—</p><small>Ação: caixa preparado ou apoio de empacotamento.</small></div></article>
+          <article><span class="strategyNumber">3</span><div><b>Protocolos por produto</b><p id="productStrategy">—</p><small>Ação: código, preço, pesagem e conferência rápida.</small></div></article>
+          <article><span class="strategyNumber">4</span><div><b>Padronização e treinamento</b><p id="operatorStrategy">—</p><small>Ação: observar fluxo antes de avaliar pessoas.</small></div></article>
+        </div>
+        <div class="impactMatrixPanel">
+          <div class="matrixHead"><div><span class="eyebrow">MATRIZ VISUAL DE IMPACTO</span><h3>Quais famílias aumentam o tempo de atendimento?</h3><p>Quanto mais acima e à direita, maior a prioridade. O tamanho da bolha representa horas mensais acima da referência.</p></div><label>Destacar família ou grupo<select id="matrixFamilySelect"></select></label></div>
+          <div class="matrixLegend"><span><i class="matrixHigh"></i>Alta prioridade</span><span><i class="matrixMedium"></i>Alto volume</span><span><i class="matrixLowVolume"></i>Baixo volume</span><span><i class="matrixMonitor"></i>Monitorar</span><span>● Bolha maior = mais horas de impacto</span></div>
+          <div class="matrixLayout"><div class="matrixCanvasWrap"><canvas id="productImpactMatrix"></canvas><div class="axisTitle axisY">TEMPO ADICIONAL POR CUPOM →</div><div class="axisTitle axisX">VOLUME DE CUPONS →</div></div><aside class="matrixDetail"><span class="eyebrow">SELEÇÃO ATUAL</span><h3 id="matrixDetailName">—</h3><div id="matrixDetailKpis" class="matrixDetailKpis"><div><span>Aumento médio</span><b id="matrixDetailExcess">—</b></div><div><span>Cupons analisados</span><b id="matrixDetailCoupons">—</b></div><div><span>Impacto mensal</span><b id="matrixDetailHours">—</b></div><div><span>Cupons lentos</span><b id="matrixDetailSlow">—</b></div></div><h4 id="matrixItemsTitle">Itens que representam a família</h4><ul id="matrixDetailItems"></ul><div id="matrixDiagnosis" class="matrixDiagnosis">—</div></aside></div>
+        </div>
+        <div class="opportunityTabs"><button class="opportunityTab active" data-view="familias">Famílias</button><button class="opportunityTab" data-view="produtos">Produtos</button><button class="opportunityTab" data-view="operadores">Atendentes</button></div>
+        <div class="strategyGrid"><div><h3 id="opportunityTitle">Famílias com maior oportunidade</h3><p id="opportunitySubtitle">Tempo acima do esperado para cestas do mesmo tamanho.</p><div class="tableWrap"><table class="analysisTable opportunityTable"><thead><tr id="opportunityHeaders"></tr></thead><tbody id="opportunityRows"></tbody></table></div></div><aside class="strategyAside"><span class="eyebrow">DECISÃO</span><h3>Como interpretar</h3><div id="opportunityReading">—</div><hr><p><b>Importante:</b> horas potenciais de famílias e produtos se sobrepõem e não devem ser somadas. Atendentes podem receber mix de produtos e horários diferentes.</p></aside></div>
+        <div class="roadmap"><article><span>0–30 DIAS</span><b>Corrigir escala e observar</b><p>Reforçar picos recorrentes, registrar entrada na fila e filmar/amostrar o fluxo operacional.</p></article><article><span>31–60 DIAS</span><b>Pilotar dois protocolos</b><p>Separar cestas 8+ e criar roteiro rápido para as famílias prioritárias.</p></article><article><span>61–90 DIAS</span><b>Medir e expandir</b><p>Comparar TMA, fila e produtividade antes/depois; expandir apenas o que gerar ganho real.</p></article></div>
+      </section>
+      <div class="bottomGrid">
+        <article class="panel summary"><span class="eyebrow">LEITURA DO DIA</span><h3 id="summaryTitle">—</h3><p id="summaryText">Selecione um dia para iniciar.</p></article>
+        <article class="panel chart"><span class="eyebrow">FILA ESTIMADA AO LONGO DO TEMPO*</span><canvas id="queueChart"></canvas></article>
+      </div>
+    </section>
+  </main>
+  <script src="app.js?v=20260816-11"></script>
+</body>
+</html>

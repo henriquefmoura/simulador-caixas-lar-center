@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.xlsx
+*.png
+extrair_dados.py
+iniciar_simulador.cmd
+
